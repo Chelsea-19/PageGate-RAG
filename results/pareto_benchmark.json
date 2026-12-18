@@ -1,0 +1,193 @@
+{
+  "corpus_label": "240 pages / 4 ViDoRe domains / 80 queries",
+  "hardware_label": "NVIDIA L4 (22.0 GB, BF16)",
+  "datasets": {
+    "docvqa": {
+      "repo_id": "vidore/docvqa_test_subsampled",
+      "sha": "49bf8f13e13c41dd8cdb0cae5314e31c1da1e0d6"
+    },
+    "infovqa": {
+      "repo_id": "vidore/infovqa_test_subsampled",
+      "sha": "f793e830aaeae1ceb8a2df626fc555b3fd04d3db"
+    },
+    "tabfquad": {
+      "repo_id": "vidore/tabfquad_test_subsampled",
+      "sha": "16c8e633612fbda7400bfcbbc31d61a7534f580f"
+    },
+    "arxivqa": {
+      "repo_id": "vidore/arxivqa_test_subsampled",
+      "sha": "b8a106812c8682bab08935cf5d1b4566c82562de"
+    }
+  },
+  "stage1_model": {
+    "repo_id": "vidore/colqwen2-v1.0",
+    "sha": "2b6ac8fb37f46a49e4841e599583d00ae8a20117",
+    "median_query_ms": 200.6
+  },
+  "stage2_model": {
+    "repo_id": "Qwen/Qwen3-VL-Reranker-2B",
+    "sha": "4bd860ac4f15ad1897a214615cccc700f8f71818",
+    "peak_vram_mb": 7142.2,
+    "rerank_limit": 12
+  },
+  "policies": [
+    {
+      "name": "Pure Stage-1 ColQwen2 (0% Rerank)",
+      "margin_threshold": 0.0,
+      "mode": "zscore",
+      "stage1_weight": 0.6,
+      "highlight": false,
+      "rerank_rate": 0.0,
+      "strict_ndcg1": 0.8125,
+      "strict_ndcg10": 0.8935,
+      "macro_recall10": 0.9625,
+      "mrr10": 0.8707,
+      "latency_mean_ms": 200.6,
+      "latency_p95_ms": 200.6
+    },
+    {
+      "name": "Naive Full Rerank Override (100% Qwen3-VL)",
+      "margin_threshold": 999.0,
+      "mode": "override",
+      "stage1_weight": 0.0,
+      "highlight": false,
+      "rerank_rate": 1.0,
+      "strict_ndcg1": 0.8375,
+      "strict_ndcg10": 0.9085,
+      "macro_recall10": 0.975,
+      "mrr10": 0.8871,
+      "latency_mean_ms": 4330.9,
+      "latency_p95_ms": 4714.6
+    },
+    {
+      "name": "Full RRF Fusion (100% Rerank)",
+      "margin_threshold": 999.0,
+      "mode": "rrf",
+      "stage1_weight": 0.6,
+      "highlight": false,
+      "rerank_rate": 1.0,
+      "strict_ndcg1": 0.825,
+      "strict_ndcg10": 0.9063,
+      "macro_recall10": 0.9875,
+      "mrr10": 0.88,
+      "latency_mean_ms": 4330.9,
+      "latency_p95_ms": 4714.6
+    },
+    {
+      "name": "Full Z-Score Fusion (100% Rerank)",
+      "margin_threshold": 999.0,
+      "mode": "zscore",
+      "stage1_weight": 0.6,
+      "highlight": false,
+      "rerank_rate": 1.0,
+      "strict_ndcg1": 0.825,
+      "strict_ndcg10": 0.916,
+      "macro_recall10": 0.9875,
+      "mrr10": 0.8917,
+      "latency_mean_ms": 4330.9,
+      "latency_p95_ms": 4714.6
+    },
+    {
+      "name": "PageGate Margin-Gated Fusion (tau=1.789)",
+      "margin_threshold": 1.789,
+      "mode": "zscore",
+      "stage1_weight": 0.6,
+      "highlight": true,
+      "rerank_rate": 0.35,
+      "strict_ndcg1": 0.825,
+      "strict_ndcg10": 0.9151,
+      "macro_recall10": 0.9875,
+      "mrr10": 0.8906,
+      "latency_mean_ms": 1630.2,
+      "latency_p95_ms": 4550.8
+    }
+  ],
+  "pareto_curve": [
+    {
+      "margin_threshold": 0.0,
+      "rerank_rate": 0.0,
+      "strict_ndcg": 0.8935,
+      "mrr": 0.8707,
+      "latency_mean_ms": 200.6,
+      "latency_p95_ms": 200.6
+    },
+    {
+      "margin_threshold": 0.231,
+      "rerank_rate": 0.15,
+      "strict_ndcg": 0.8981,
+      "mrr": 0.877,
+      "latency_mean_ms": 804.1,
+      "latency_p95_ms": 4294.6
+    },
+    {
+      "margin_threshold": 1.419,
+      "rerank_rate": 0.3,
+      "strict_ndcg": 0.9151,
+      "mrr": 0.8906,
+      "latency_mean_ms": 1420.3,
+      "latency_p95_ms": 4545.1
+    },
+    {
+      "margin_threshold": 3.097,
+      "rerank_rate": 0.45,
+      "strict_ndcg": 0.916,
+      "mrr": 0.8917,
+      "latency_mean_ms": 2053.3,
+      "latency_p95_ms": 4631.5
+    },
+    {
+      "margin_threshold": 4.825,
+      "rerank_rate": 0.6,
+      "strict_ndcg": 0.916,
+      "mrr": 0.8917,
+      "latency_mean_ms": 2665.5,
+      "latency_p95_ms": 4640.1
+    },
+    {
+      "margin_threshold": 7.141,
+      "rerank_rate": 0.75,
+      "strict_ndcg": 0.916,
+      "mrr": 0.8917,
+      "latency_mean_ms": 3300.0,
+      "latency_p95_ms": 4640.1
+    },
+    {
+      "margin_threshold": 999.0,
+      "rerank_rate": 1.0,
+      "strict_ndcg": 0.916,
+      "mrr": 0.8917,
+      "latency_mean_ms": 4330.9,
+      "latency_p95_ms": 4714.6
+    }
+  ],
+  "domain_audit": {
+    "arxivqa": {
+      "n": 20,
+      "stage1_ndcg": 0.8943,
+      "naive_ndcg": 0.8845,
+      "gated_ndcg": 0.8965,
+      "gated_rerank_rate": 0.25
+    },
+    "docvqa": {
+      "n": 20,
+      "stage1_ndcg": 0.9104,
+      "naive_ndcg": 0.8601,
+      "gated_ndcg": 0.9446,
+      "gated_rerank_rate": 0.4
+    },
+    "infovqa": {
+      "n": 20,
+      "stage1_ndcg": 1.0,
+      "naive_ndcg": 1.0,
+      "gated_ndcg": 1.0,
+      "gated_rerank_rate": 0.2
+    },
+    "tabfquad": {
+      "n": 20,
+      "stage1_ndcg": 0.7693,
+      "naive_ndcg": 0.8893,
+      "gated_ndcg": 0.8193,
+      "gated_rerank_rate": 0.55
+    }
+  }
+}
