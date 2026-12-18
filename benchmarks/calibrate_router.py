@@ -3,11 +3,18 @@
 from __future__ import annotations
 
 from typing import Any, Mapping, Sequence
-import numpy as np
+import math
 
 from pagegate.evaluator import evaluate_ranking
 from pagegate.router import RoutingConfig
 from pagegate.schema import QuerySnapshot
+
+
+def _percentile(values: Sequence[float], p: float) -> float:
+    s = sorted(values)
+    pos = (p / 100.0) * (len(s) - 1)
+    lo, hi = math.floor(pos), math.ceil(pos)
+    return float(s[lo] if lo == hi else s[lo] + (pos - lo) * (s[hi] - s[lo]))
 
 
 def calibrate_on_split(
@@ -30,7 +37,7 @@ def calibrate_on_split(
     if not margins:
         raise ValueError("Calibration split has no multi-candidate queries")
 
-    tau_candidates = sorted({round(float(np.percentile(margins, p)), 4) for p in percentile_grid})
+    tau_candidates = sorted({round(_percentile(margins, p), 4) for p in percentile_grid})
     s2_map = dict(stage2_scores_by_qid)
     best: dict[str, Any] | None = None
     grid_rows: list[dict[str, Any]] = []
