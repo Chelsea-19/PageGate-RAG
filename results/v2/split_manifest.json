@@ -1,0 +1,61 @@
+{
+  "seed": 2026,
+  "skip_pilot_prefix": 60,
+  "calibration_doc_fraction": 0.35,
+  "leakage_verified": true,
+  "shared_docs": 0,
+  "shared_pages": 0,
+  "shared_queries": 0,
+  "n_unique_pages": 320,
+  "n_total_queries": 320,
+  "n_calibration_queries": 109,
+  "n_heldout_queries": 211,
+  "n_calibration_docs": 93,
+  "n_heldout_docs": 174,
+  "domains": {
+    "arxivqa": {
+      "cal_docs": 28,
+      "held_docs": 52,
+      "cal_queries": 28,
+      "held_queries": 52
+    },
+    "docvqa": {
+      "cal_docs": 28,
+      "held_docs": 52,
+      "cal_queries": 28,
+      "held_queries": 52
+    },
+    "infovqa": {
+      "cal_docs": 28,
+      "held_docs": 52,
+      "cal_queries": 28,
+      "held_queries": 52
+    },
+    "tabfquad": {
+      "cal_docs": 9,
+      "held_docs": 18,
+      "cal_queries": 25,
+      "held_queries": 55
+    }
+  },
+  "datasets": {
+    "docvqa": {
+      "repo_id": "vidore/docvqa_test_subsampled",
+      "sha": "49bf8f13e13c41dd8cdb0cae5314e31c1da1e0d6"
+    },
+    "infovqa": {
+      "repo_id": "vidore/infovqa_test_subsampled",
+      "sha": "f793e830aaeae1ceb8a2df626fc555b3fd04d3db"
+    },
+    "tabfquad": {
+      "repo_id": "vidore/tabfquad_test_subsampled",
+      "sha": "16c8e633612fbda7400bfcbbc31d61a7534f580f"
+    },
+    "arxivqa": {
+      "repo_id": "vidore/arxivqa_test_subsampled",
+      "sha": "b8a106812c8682bab08935cf5d1b4566c82562de"
+    }
+  },
+  "calibration_qids_sha256": "7a040d113842af3c656388239b8c5e33a95295070bc211d9aa2342a73dfda0c8",
+  "heldout_qids_sha256": "dcaeabccf15db78cbe2678c24e836f4ec47014eb1906ffd90ab248f0d1805c7c"
+}

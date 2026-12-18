@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 410" width="920" height="410" role="img" aria-label="PageGate-RAG Held-Out Benchmark Results">
+  <rect width="920" height="410" rx="12" fill="#0f172a" stroke="#1e293b" stroke-width="1.5"/>
+  <text x="26" y="34" fill="#f8fafc" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif" font-size="16" font-weight="700">PageGate-RAG v2 · Held-Out Quality (n=211, cal n=109) &amp; Online E2E Latency</text>
+  <text x="26" y="54" fill="#94a3b8" font-family="sans-serif" font-size="11.5">NVIDIA L4 (22.0 GB, bfloat16) · Document-disjoint split · Frozen calibration threshold</text>
+  <text x="26" y="88" fill="#cbd5e1" font-family="sans-serif" font-size="13" font-weight="600">Held-Out Strict nDCG@10 (6 Baselines)</text>
+  <text x="26" y="120" fill="#e2e8f0" font-family="sans-serif" font-size="11.5" font-weight="400">ColQwen2 Only</text>
+  <text x="26" y="134" fill="#94a3b8" font-family="monospace" font-size="10">rerank=0.0%</text>
+  <rect x="250" y="108" width="220" height="18" rx="4" fill="#1e293b"/>
+  <rect x="250" y="108" width="164.8" height="18" rx="4" fill="#64748b"/>
+  <text x="478" y="121" fill="#f8fafc" font-family="monospace" font-size="11.5" font-weight="700">0.8218</text>
+  <text x="26" y="164" fill="#e2e8f0" font-family="sans-serif" font-size="11.5" font-weight="400">Naive Full Rerank Override</text>
+  <text x="26" y="178" fill="#94a3b8" font-family="monospace" font-size="10">rerank=100.0%</text>
+  <rect x="250" y="152" width="220" height="18" rx="4" fill="#1e293b"/>
+  <rect x="250" y="152" width="171.4" height="18" rx="4" fill="#475569"/>
+  <text x="478" y="165" fill="#f8fafc" font-family="monospace" font-size="11.5" font-weight="700">0.8250</text>
+  <text x="26" y="208" fill="#e2e8f0" font-family="sans-serif" font-size="11.5" font-weight="400">Full RRF Fusion</text>
+  <text x="26" y="222" fill="#94a3b8" font-family="monospace" font-size="10">rerank=100.0%</text>
+  <rect x="250" y="196" width="220" height="18" rx="4" fill="#1e293b"/>
+  <rect x="250" y="196" width="178.8" height="18" rx="4" fill="#475569"/>
+  <text x="478" y="209" fill="#f8fafc" font-family="monospace" font-size="11.5" font-weight="700">0.8286</text>
+  <text x="26" y="252" fill="#e2e8f0" font-family="sans-serif" font-size="11.5" font-weight="400">Full Z-Score Fusion</text>
+  <text x="26" y="266" fill="#94a3b8" font-family="monospace" font-size="10">rerank=100.0%</text>
+  <rect x="250" y="240" width="220" height="18" rx="4" fill="#1e293b"/>
+  <rect x="250" y="240" width="174.3" height="18" rx="4" fill="#475569"/>
+  <text x="478" y="253" fill="#f8fafc" font-family="monospace" font-size="11.5" font-weight="700">0.8264</text>
+  <text x="26" y="296" fill="#e2e8f0" font-family="sans-serif" font-size="11.5" font-weight="700">PageGate Margin-Gated Z-Score</text>
+  <text x="26" y="310" fill="#94a3b8" font-family="monospace" font-size="10">rerank=38.9%</text>
+  <rect x="250" y="284" width="220" height="18" rx="4" fill="#1e293b"/>
+  <rect x="250" y="284" width="169.1" height="18" rx="4" fill="#38bdf8"/>
+  <text x="478" y="297" fill="#38bdf8" font-family="monospace" font-size="11.5" font-weight="700">0.8239</text>
+  <text x="26" y="340" fill="#e2e8f0" font-family="sans-serif" font-size="11.5" font-weight="400">Random Routing Matched Budget</text>
+  <text x="26" y="354" fill="#94a3b8" font-family="monospace" font-size="10">rerank=38.9%</text>
+  <rect x="250" y="328" width="220" height="18" rx="4" fill="#1e293b"/>
+  <rect x="250" y="328" width="167.9" height="18" rx="4" fill="#475569"/>
+  <text x="478" y="341" fill="#f8fafc" font-family="monospace" font-size="11.5" font-weight="700">0.8233</text>
+  <line x1="530" y1="74" x2="530" y2="386" stroke="#1e293b" stroke-width="1.5"/>
+  <text x="550" y="88" fill="#cbd5e1" font-family="sans-serif" font-size="13" font-weight="600">True Online E2E Latency (MEASURED)</text>
+  <text x="550" y="116" fill="#e2e8f0" font-family="sans-serif" font-size="12" font-weight="500">ColQwen2 Only</text>
+  <rect x="550" y="124" width="280" height="20" rx="4" fill="#1e293b"/>
+  <rect x="550" y="124" width="23.1" height="20" rx="4" fill="#64748b"/>
+  <text x="838" y="138" fill="#f8fafc" font-family="monospace" font-size="11.5" font-weight="700">241 ms</text>
+  <text x="550" y="160" fill="#94a3b8" font-family="monospace" font-size="10">P50=241ms · P95=252ms · calls=0/60 · 4.14 qps</text>
+  <text x="550" y="198" fill="#e2e8f0" font-family="sans-serif" font-size="12" font-weight="700">PageGate Margin-Gated</text>
+  <rect x="550" y="206" width="280" height="20" rx="4" fill="#1e293b"/>
+  <rect x="550" y="206" width="87.7" height="20" rx="4" fill="#34d399"/>
+  <text x="838" y="220" fill="#f8fafc" font-family="monospace" font-size="11.5" font-weight="700">916 ms</text>
+  <text x="550" y="242" fill="#94a3b8" font-family="monospace" font-size="10">P50=241ms · P95=3304ms · calls=19/60 · 1.09 qps</text>
+  <text x="550" y="280" fill="#e2e8f0" font-family="sans-serif" font-size="12" font-weight="500">Full Z-Score Rerank</text>
+  <rect x="550" y="288" width="280" height="20" rx="4" fill="#1e293b"/>
+  <rect x="550" y="288" width="280.0" height="20" rx="4" fill="#f87171"/>
+  <text x="838" y="302" fill="#f8fafc" font-family="monospace" font-size="11.5" font-weight="700">2924 ms</text>
+  <text x="550" y="324" fill="#94a3b8" font-family="monospace" font-size="10">P50=3132ms · P95=3639ms · calls=60/60 · 0.34 qps</text>
+  <text x="26" y="396" fill="#64748b" font-family="monospace" font-size="10">Generated deterministically from results/v2/benchmark_summary.json · CUDA sync: torch.cuda.synchronize()</text>
+</svg>

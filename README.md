@@ -1,97 +1,87 @@
-# PageGate-RAG
+﻿# PageGate-RAG
 
-**Margin-Gated Hybrid Visual Document RAG Router** — cutting multimodal reranker latency by **62%–67%** while outperforming naive 100% VLM reranking (**0.9151 vs. 0.9085 Strict nDCG@10**) across 4 public ViDoRe domains on an NVIDIA L4 GPU.
+**Margin-gated hybrid visual document RAG router** that selectively invokes a multimodal cross-encoder (`Qwen3-VL-Reranker-2B`) only when Stage-1 late-interaction retrieval (`ColQwen2`) has a narrow top-1/top-2 score margin—cutting **measured online end-to-end latency by 68.7%** (`2923.9 ms -> 915.7 ms`, **3.19x throughput**) on an NVIDIA L4 while preserving **99.7%** of full-fusion retrieval quality on a document-disjoint held-out benchmark.
 
-[![CI](https://github.com/Chelsea-19/PageGate-RAG/actions/workflows/ci.yml/badge.svg)](https://github.com/Chelsea-19/PageGate-RAG/actions/workflows/ci.yml)
-[![Interactive Pareto Dashboard](https://img.shields.io/badge/Live_Demo-GitHub_Pages-38bdf8)](https://chelsea-19.github.io/PageGate-RAG/)
-
----
-
-## Why PageGate-RAG?
-
-In visual document RAG, late-interaction retrievers like **ColQwen2** (`~200 ms` per query) already resolve easy queries with a wide top-1 vs. top-2 score margin. Unconditionally sending every query through a heavy multimodal cross-encoder (**Qwen3-VL-Reranker-2B**, `~4.1 s` per 12-page slate on L4) causes two production failures:
-
-1. **Latency & GPU Waste**: `21.6x` higher mean query latency (`200.6 ms -> 4330.9 ms`).
-2. **Naive Override Degradation**: Replacing Stage-1 scores outright degrades strong visual domains (`docvqa` drops **-5.03 pp** from `0.9104 -> 0.8601`; `arxivqa` drops **-0.98 pp** from `0.8943 -> 0.8845`).
-
-**PageGate-RAG** solves both with two simple, auditable systems primitives:
-- **Top-1/Top-2 Margin Gate (`s_1 - s_2 < tau`)**: Only invoke the Stage-2 VLM reranker when Stage-1 ColQwen2 is genuinely uncertain, with an optional `min_stage1_confidence` insufficient-evidence refusal guard.
-- **Z-Score Hybrid Fusion (`w * z_stage1 + (1 - w) * z_stage2`)**: When Stage-2 runs, combine normalized Stage-1 and Stage-2 evidence instead of blindly overwriting Stage-1.
-
-```
-Query ──► Stage-1 ColQwen2 (~201 ms, top-12 pages)
-              │
-              ▼
-        margin = s1 - s2
-         ├── margin >= tau (65% of queries) ──► Fast Path Return (201 ms)
-         └── margin <  tau (35% of queries) ──► Stage-2 Qwen3-VL-Reranker-2B (~7.1 GB VRAM)
-                                                       │
-                                                       ▼
-                                                Z-Score Score Fusion (w=0.6)
-```
+[Live Pareto Explorer](https://chelsea-19.github.io/PageGate-RAG/) · [Held-Out Benchmark Notebook](./notebooks/run_vidore_heldout_eval.ipynb) · [Benchmark Protocol](./docs/benchmark_protocol.md) · [![CI](https://github.com/Chelsea-19/PageGate-RAG/actions/workflows/ci.yml/badge.svg)](https://github.com/Chelsea-19/PageGate-RAG/actions/workflows/ci.yml)
 
 ---
 
-## Real NVIDIA L4 Benchmark (4 ViDoRe Domains, 240 Pages, 80 Queries)
+## Why this problem matters
 
-All numbers below come directly from [results/pareto_benchmark.json](./results/pareto_benchmark.json), produced by [notebooks/run_vidore_pareto_eval.ipynb](./notebooks/run_vidore_pareto_eval.ipynb) on an **NVIDIA L4 (22.0 GB, BF16)** with pinned Hugging Face revisions:
+Visual document RAG replaces brittle OCR chunking with page-image retrievers such as **ColQwen2** (`~241 ms` online E2E on NVIDIA L4). Adding a heavy multimodal cross-encoder (**Qwen3-VL-Reranker-2B**, `~2.9 s` per top-8 slate) unconditionally to every query increases mean latency by `12x` and can degrade domains where Stage-1 patch matching is already strong (e.g., `docvqa` under naive score override). Production systems need an auditable routing gate and rigorous, leakage-free evaluation separating **real online latency** from cached score replay.
 
-- **Stage-1 Retriever**: `vidore/colqwen2-v1.0` (`2b6ac8fb37f4`) — `200.6 ms` median query latency
-- **Stage-2 Reranker**: `Qwen/Qwen3-VL-Reranker-2B` (`4bd860ac4f15`) — `7,142.2 MB` peak VRAM, reranking top-12 candidates per query
-- **Unified Multi-Domain Corpus**: 240 unique page images + 80 queries (20 per domain) across `vidore/docvqa_test_subsampled` (`49bf8f13`), `vidore/infovqa_test_subsampled` (`f793e830`), `vidore/tabfquad_test_subsampled` (`16c8e633`), and `vidore/arxivqa_test_subsampled` (`b8a10681`).
+## Key contributions
 
-### Policy Comparison
+- **Margin-Gated Adaptive Routing (`MarginGatedRouter`)**: Computes top-1 minus top-2 Stage-1 margin (`m = s1 - s2`) and skips Stage-2 inference completely when `m >= tau`, with explicit `min_stage1_confidence` refusal and typed OOM/timeout/missing-page error handling.
+- **Scale-Invariant Hybrid Fusion**: Replaces destructive naive reranker override with Z-score linear fusion (`w1 * z(s1) + (1 - w1) * z(s2)`) and weighted RRF over cross-document `PageKey(doc_id, page_id)` identifiers.
+- **Leakage-Free Held-Out & LODO Evaluation Suite (`benchmarks/`)**: Enforces zero document, page, and normalized-query overlap between calibration and held-out test (`split_manifest.json` with SHA-256), includes a 200-trial matched-budget random routing baseline, Leave-One-Domain-Out (LODO) transfer, and document-clustered paired bootstrap 95% CIs.
+- **True Dual-Resident Online End-to-End Timing (`MEASURED`)**: Keeps both `ColQwen2` and `Qwen3-VL-Reranker-2B` loaded in BF16 (`10.18 GB` peak allocated VRAM on L4) with `torch.cuda.synchronize()`, genuinely bypassing Stage-2 on high-margin queries.
 
-| Policy | Rerank Rate | Strict nDCG@1 | Strict nDCG@10 | Macro Recall@10 | MRR@10 | Mean Latency | Speedup vs. Full Rerank |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| Pure Stage-1 ColQwen2 (`0%`) | 0.0% | 0.8125 | 0.8935 | 0.9625 | 0.8707 | **200.6 ms** | 21.6x |
-| Naive Full Rerank Override (`100%` Qwen3-VL) | 100.0% | **0.8375** | 0.9085 | 0.9750 | 0.8871 | 4330.9 ms | 1.0x |
-| Full RRF Fusion (`100%`) | 100.0% | 0.8250 | 0.9063 | **0.9875** | 0.8800 | 4330.9 ms | 1.0x |
-| Full Z-Score Fusion (`100%`) | 100.0% | 0.8250 | **0.9160** | **0.9875** | **0.8917** | 4330.9 ms | 1.0x |
-| **PageGate Margin-Gated Fusion (`tau=1.789`)** | **35.0%** | 0.8250 | **0.9151** | **0.9875** | **0.8906** | **1630.2 ms** | **2.66x (-62.4%)** |
+## System architecture
 
-### Latency–Quality Pareto Operating Points
-
-| Margin Threshold (`tau`) | Rerank Rate | Strict nDCG@10 | MRR@10 | Mean Latency | Note |
-| :---: | :---: | :---: | :---: | :---: | :--- |
-| `0.000` | 0% | 0.8935 | 0.8707 | 200.6 ms | Pure Stage-1 floor |
-| `0.231` | 15% | 0.8981 | 0.8770 | 804.1 ms | Ultra-low-latency tier |
-| `1.419` | **30%** | **0.9151** | **0.8906** | **1420.3 ms** | **3.05x faster (-67.2%)**, beats Naive 100% Override |
-| `3.097` | **45%** | **0.9160** | **0.8917** | **2053.3 ms** | **2.11x faster (-52.6%)**, **zero quality loss** vs. 100% Z-Score |
-| `999.0` | 100% | 0.9160 | 0.8917 | 4330.9 ms | Full Z-Score Fusion ceiling |
-
-### Automatic Domain-Adaptive Routing & Failure Audit
-
-Without any domain classifier or labels, the ColQwen2 score margin automatically allocates more VLM reranking compute to harder table/document layouts:
-
-| Domain (`n=20` each) | Stage-1 nDCG@10 | Naive 100% Override | **PageGate (35% global)** | Auto Rerank Rate | Takeaway |
-| :--- | :---: | :---: | :---: | :---: | :--- |
-| `infovqa` | 1.0000 | 1.0000 | **1.0000** | **20%** | Confident visual layout — skips 80% of reranks |
-| `arxivqa` | 0.8943 | 0.8845 (-0.98 pp) | **0.8965** | **25%** | Avoids naive override regression |
-| `docvqa` | 0.9104 | 0.8601 (-5.03 pp) | **0.9446 (+3.42 pp)** | **40%** | **+8.45 pp over Naive Override** via Z-Score fusion |
-| `tabfquad` | 0.7693 | **0.8893** (+12.00 pp) | 0.8193 (+5.00 pp) | **55%** | Automatically triples rerank rate on dense tables |
-
-> **Honest Trade-Off**: On `tabfquad` (dense French financial tables), pure `Qwen3-VL-Reranker-2B` override (`0.8893`) outperforms fixed `stage1_weight=0.6` fusion (`0.8193`), because Stage-1 ColQwen2 struggles more on fine-grained numeric table cells. A natural next step is calibrating per-query `stage1_weight` inversely with Stage-1 margin so extremely low-margin table queries trust Stage-2 more heavily.
+![PageGate-RAG System Architecture](./docs/assets/architecture.svg)
 
 ---
 
-## Architecture & Repository Layout
+## Results
 
-```text
-pagegate/
-  schema.py       # Strict cross-doc PageKey, PageCandidate, and CorpusPage records
-  router.py       # MarginGatedRouter + Z-score / RRF / override fusion + refusal/error handling
-  evaluator.py    # Strict nDCG@K, Macro Recall@K, MRR@K, Pareto frontier sweep & doc-clustered bootstrap
-  service.py      # Deterministic JSON routing service handler + FastAPI app factory
-scripts/
-  build_pages.py  # Generates interactive SVG Pareto & domain audit GitHub Pages site in build/site/
-notebooks/
-  run_vidore_pareto_eval.ipynb  # Reproducible Colab L4 4-domain ViDoRe benchmark
-results/
-  pareto_benchmark.json         # Pinned real L4 experimental output
-tests/
-  test_pagegate.py              # Unit tests for margin gating, refusal/error paths, Z-score fusion, strict nDCG
-```
+![PageGate-RAG v2 Held-Out Quality & Online E2E Latency](./docs/assets/heldout_results.svg)
+
+### 1. Hardened Held-Out Benchmark v2 (`results/v2/benchmark_summary.json` — `MEASURED` / `REPLAYED`)
+
+- **Corpus & Zero-Leakage Split**: `320` unique page images / `320` fresh queries across 4 public ViDoRe domains (`docvqa`, `infovqa`, `tabfquad`, `arxivqa`), excluding the first 60 rows/domain (all historical pilot docs/queries). Split strictly by document into **`109` calibration queries (`93` docs)** and **`211` held-out test queries (`174` docs)** (`shared_docs = 0`, `shared_pages = 0`, `shared_queries = 0`).
+- **Frozen Calibration Parameters** (selected strictly on `n=109` calibration): `tau = 0.375`, `stage1_weight = 0.40` (`rerank_limit = 8`, Candidate Recall@8 = `92.89%`).
+- **Hardware & Pinned Revisions**: NVIDIA L4 (`22.0 GB`, `bfloat16`), `vidore/colqwen2-v1.0@2b6ac8fb37f4` (isolated peak `5,877.0 MB`), `Qwen/Qwen3-VL-Reranker-2B@4bd860ac4f15` (isolated peak `6,151.0 MB`; dual-resident peak `10,427.1 MB`).
+
+| Policy (Held-Out `n=211`, `174` docs) | Rerank Rate | Strict nDCG@1 | Strict nDCG@5 | Strict nDCG@10 | Macro nDCG@10 | Recall@10 | MRR@10 | Replayed Mean Latency (`REPLAYED`) |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| ColQwen2 Only (`0%`) | 0.0% | 0.6919 | 0.8169 | 0.8218 | 0.8236 | 0.9289 | 0.7859 | 238.8 ms |
+| Naive Full Rerank Override (`100%`) | 100.0% | 0.7014 | 0.8216 | 0.8250 | 0.8266 | 0.9289 | 0.7902 | 2974.0 ms |
+| Full RRF Fusion (`100%`) | 100.0% | **0.7062** | **0.8256** | **0.8286** | **0.8304** | 0.9289 | **0.7950** | 2974.0 ms |
+| Full Z-Score Fusion (`100%`) | 100.0% | 0.7014 | 0.8231 | 0.8264 | 0.8280 | 0.9289 | 0.7919 | 2974.0 ms |
+| **PageGate Margin-Gated Z-Score (`tau=0.375, w1=0.40`)** | **38.9%** (`82/211`) | 0.6967 | 0.8207 | **0.8239** | 0.8256 | 0.9289 | 0.7886 | **1162.5 ms** |
+| Random Routing Matched Budget (`82/211`, 200 trials) | 38.9% | 0.6950 | 0.8189 | 0.8233 | — | 0.9289 | 0.7878 | 1303.8 ms |
+
+**Document-Clustered Paired Bootstrap 95% CIs (`n_queries=211`, `n_documents=174`, `n_boot=2000`)**:
+- `PageGate` vs `ColQwen2 Only`: `Δ = +0.0021`, 95% CI `[-0.0072, +0.0116]` (4 improved, 3 regressed; CI spans 0).
+- `PageGate` vs `Full Z-Score (100%)`: `Δ = -0.0025`, 95% CI `[-0.0114, +0.0064]` (preserves 99.7% of full-fusion nDCG@10 at 38.9% rerank; no statistically significant difference).
+- `PageGate` vs `Naive 100% Override`: `Δ = -0.0011`, 95% CI `[-0.0136, +0.0122]`.
+- `PageGate` vs `Random Matched Budget`: `Δ = +0.0006`, 95% CI `[-0.0059, +0.0076]` (directionally positive, not statistically significant at `n=211`).
+
+### 2. True Online End-to-End Latency (`MEASURED`, Dual-Resident L4, `n=60` Held-Out Queries)
+
+Both `ColQwen2` and `Qwen3-VL-Reranker-2B` stay resident in GPU memory (`10,427.1 MB` peak allocated VRAM, 2 warmup queries, synchronized with `torch.cuda.synchronize()`). Skipped queries **never invoke Stage-2**.
+
+| Online E2E Policy (`n=60`, 15/domain) | Actual Stage-2 Calls | Cold Start | Warm Mean (`MEASURED`) | P50 (`MEASURED`) | P95 (`MEASURED`) | P99 (`MEASURED`*) | Throughput | Est. Cost / 1k Queries (`ESTIMATED`**) |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| ColQwen2 Only | `0/60` (0.0%) | 249.1 ms | 241.3 ms | 240.8 ms | 251.9 ms | 269.7 ms | 4.143 qps | $0.0469 |
+| **PageGate Margin-Gated (`cal tau=0.375`)** | **`19/60` (31.7%)** | 254.5 ms | **915.7 ms (-68.7%)** | **241.2 ms (13.0x faster)** | 3303.8 ms | 3610.3 ms | **1.092 qps (3.19x)** | **$0.1780** |
+| Full Z-Score Rerank | `60/60` (100.0%) | 3531.4 ms | 2923.9 ms | 3132.2 ms | 3639.1 ms | 3863.6 ms | 0.342 qps | $0.5685 |
+
+*\*Tail note: P99 at `n=60` is directional only; P95/P99 remain governed by the Stage-2 path whenever reranking triggers on >5% of queries. \*\*Cost is `ESTIMATED` from measured GPU wall time at `$0.70/hr` L4 on-demand reference rate.*
+
+### 3. Leave-One-Domain-Out (LODO) Generalization (`n=80` per Held-Out Domain)
+
+| Held-Out Domain | Calibrated `(tau, w1)` on Other 3 | ColQwen2 | Naive Override | **LODO Gated** | Full Z-Score | LODO Rerank Rate |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| `arxivqa` (`n=80`) | `(0.1875, 0.40)` | 0.9610 | 0.9727 | **0.9674** (+0.0064) | 0.9674 | **3.8%** |
+| `docvqa` (`n=80`) | `(1.6875, 0.40)` | **0.7066** | 0.6974 | 0.7004 (-0.0062) | 0.7004 | 52.5% |
+| `infovqa` (`n=80`) | `(0.1250, 0.40)` | 0.9397 | 0.9534 | **0.9460** (+0.0063) | 0.9580 | **2.5%** |
+| `tabfquad` (`n=80`) | `(0.5500, 0.60)` | 0.6811 | 0.6959 | **0.6929** (+0.0118) | 0.6929 | 98.8% |
+
+### 4. Historical Exploratory Pilot (`results/pareto_benchmark.json` — `REPLAYED`, In-Sample)
+
+Retained transparently for comparison: on the smaller initial `n=80` pilot (240 pages, `rerank_limit=12`, in-sample 35th-percentile `tau=1.789`, component-timing replay `median(S1) + S2[qid]`), `ColQwen2` scored `0.8935`, `Naive 100% Override` scored `0.9085` (degrading `docvqa` `-5.03 pp`), `Full Z-Score` scored `0.9160`, and `PageGate` scored `0.9151` at `35%` rerank (`1630.2 ms` replayed mean, `-62.4%` vs `4330.9 ms` replayed full rerank).
+
+---
+
+## Failure cases
+
+Detailed root-cause records live in [docs/failure_analysis.md](./docs/failure_analysis.md) and [results/v2/per_query_results.csv](./results/v2/per_query_results.csv):
+1. **Unrecoverable Stage-1 misses (`7.1%` of held-out queries)**: When `ColQwen2` misses the gold page in top-8 (`Candidate Recall@8 = 92.89%`, `196/211`), no Stage-2 reranker can rescue it.
+2. **Domain-level regression on `docvqa` (`-0.62 pp` LODO)**: Near-duplicate scanned forms confuse `Qwen3-VL-Reranker-2B` even under Z-score fusion (`0.7066 -> 0.7004`).
+3. **Cross-domain raw-margin scale shift**: In LODO, a global raw scalar threshold triggers `98.8%` reranking on `tabfquad` vs `2.5%` on `infovqa`, showing that margin normalization by top-L score dispersion is needed for zero-shot domain transfer.
+4. **Bimodal P95/P99 tail latency**: Margin gating slashes mean (`-68.7%`) and P50 (`13.0x`) latency, but P95 (`3.3 s`) remains bounded by Stage-2 inference time.
 
 ---
 
@@ -100,29 +90,50 @@ tests/
 ```bash
 pip install -e ".[dev]"
 pytest -v
-python scripts/build_pages.py   # builds build/site/index.html from results/pareto_benchmark.json
+python scripts/generate_charts.py   # regenerates docs/assets/heldout_results.svg from results/v2/
+python scripts/build_pages.py       # builds build/site/index.html (Pilot + Held-Out v2 explorer)
 ```
-
-### Example: Using `MarginGatedRouter`
 
 ```python
 from pagegate.router import MarginGatedRouter, RoutingConfig
 from pagegate.schema import PageCandidate, PageKey
 
 router = MarginGatedRouter(
-    RoutingConfig(margin_threshold=1.789, fusion_mode="zscore_linear", stage1_weight=0.6)
+    RoutingConfig(margin_threshold=0.375, fusion_mode="zscore_linear", stage1_weight=0.40)
 )
 decision = router.route(
     query="What was Q4 operating cash flow?",
     candidates=[
         PageCandidate(key=PageKey(doc_id="report_2025", page_id="p1"), stage1_score=18.4),
-        PageCandidate(key=PageKey(doc_id="report_2025", page_id="p2"), stage1_score=17.9),
+        PageCandidate(key=PageKey(doc_id="report_2025", page_id="p2"), stage1_score=18.2),
     ],
     stage2_score_fn=lambda q, keys: [0.41, 0.92],
 )
 print(decision.rerank_triggered, decision.route, decision.ranked_pages)
 ```
 
-## License
+## Reproduce the benchmark
 
-MIT
+Run [notebooks/run_vidore_heldout_eval.ipynb](./notebooks/run_vidore_heldout_eval.ipynb) on a Google Colab L4 / A100 runtime. All Hugging Face dataset/model SHAs, split SHA-256 hashes, and CUDA synchronization settings are logged automatically to `results/v2/`.
+
+## Engineering decisions
+
+See [docs/routing_tradeoffs.md](./docs/routing_tradeoffs.md) for trade-offs between Pure Stage-1, Margin-Gated Z-Score, Full RRF, and Full Z-Score, and why dual-resident BF16 deployment (`10.18 GB` VRAM) eliminates cold model-swapping overhead.
+
+## Limitations
+
+- On `n=211` held-out queries, overall quality differences between policies are small and all 95% document-clustered bootstrap CIs span zero; the primary proven production benefit is **measured online latency/throughput savings (`-68.7%` mean, `3.19x` QPS)** at near-identical nDCG@10.
+- Online E2E latency (`n=60`) P99 estimates are directional due to small sample size.
+- Raw `s1 - s2` margin thresholds do not normalize for cross-domain score variance (exposed in LODO).
+
+## Roadmap
+
+- Scale-normalized margin (`(s1 - s2) / std(top-L)`) and lightweight query-aware learned routing.
+- Independent retrieval-backbone ablation (`Qwen3-VL-Embedding` vs `ColQwen2`), separated cleanly from reranking policy changes.
+- Tail-latency Stage-2 timeout + candidate-budget cap for strict P99 SLAs.
+
+## References and licenses
+
+- **Stage-1**: `vidore/colqwen2-v1.0` (`2b6ac8fb37f4`) · **Stage-2**: `Qwen/Qwen3-VL-Reranker-2B` (`4bd860ac4f15`)
+- **Datasets**: `vidore/{docvqa,infovqa,tabfquad,arxivqa}_test_subsampled` (ViDoRe benchmark)
+- **License**: [MIT](./LICENSE)

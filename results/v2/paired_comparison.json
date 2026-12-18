@@ -1,0 +1,52 @@
+{
+  "gated_vs_stage1": {
+    "n_queries": 211,
+    "n_documents": 174,
+    "mean_delta_b_minus_a": 0.0021,
+    "ci_low": -0.0072,
+    "ci_high": 0.0116,
+    "excludes_zero": false,
+    "improved": 4,
+    "regressed": 3
+  },
+  "gated_vs_naive_override": {
+    "n_queries": 211,
+    "n_documents": 174,
+    "mean_delta_b_minus_a": -0.0011,
+    "ci_low": -0.0136,
+    "ci_high": 0.0122,
+    "excludes_zero": false,
+    "improved": 6,
+    "regressed": 9
+  },
+  "gated_vs_full_zscore": {
+    "n_queries": 211,
+    "n_documents": 174,
+    "mean_delta_b_minus_a": -0.0025,
+    "ci_low": -0.0114,
+    "ci_high": 0.0064,
+    "excludes_zero": false,
+    "improved": 2,
+    "regressed": 5
+  },
+  "gated_vs_random_matched_budget": {
+    "n_queries": 211,
+    "n_documents": 174,
+    "mean_delta_b_minus_a": 0.0006,
+    "ci_low": -0.0059,
+    "ci_high": 0.0076,
+    "excludes_zero": false,
+    "improved": 6,
+    "regressed": 8
+  },
+  "full_zscore_vs_naive_override": {
+    "n_queries": 211,
+    "n_documents": 174,
+    "mean_delta_b_minus_a": 0.0014,
+    "ci_low": -0.0062,
+    "ci_high": 0.0092,
+    "excludes_zero": false,
+    "improved": 6,
+    "regressed": 4
+  }
+}
