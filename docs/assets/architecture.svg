@@ -1,73 +1,159 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 340" width="920" height="340" role="img" aria-label="PageGate-RAG System Architecture">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1160 520" width="1160" height="520" role="img" aria-label="PageGate-RAG System Architecture">
   <defs>
-    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-      <path d="M 0 1 L 10 5 L 0 9 z" fill="#64748b"/>
+    <marker id="pg-arr-ink" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#16324F"/>
     </marker>
-    <marker id="arrow-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-      <path d="M 0 1 L 10 5 L 0 9 z" fill="#38bdf8"/>
+    <marker id="pg-arr-sage" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#2D6A4F"/>
     </marker>
-    <marker id="arrow-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-      <path d="M 0 1 L 10 5 L 0 9 z" fill="#34d399"/>
+    <marker id="pg-arr-terra" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#B84A27"/>
     </marker>
+    <style>
+      .serif-h { font-family: Georgia, "Palatino Linotype", serif; fill: #16324F; }
+      .sans-b { font-family: "Segoe UI", "Trebuchet MS", sans-serif; fill: #1E293B; }
+      .sans-m { font-family: "Segoe UI", "Trebuchet MS", sans-serif; fill: #475569; }
+      .mono { font-family: Consolas, "Courier New", monospace; }
+    </style>
   </defs>
-  <rect width="920" height="340" rx="12" fill="#0f172a" stroke="#1e293b" stroke-width="1.5"/>
-  <text x="28" y="34" fill="#f8fafc" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif" font-size="16" font-weight="700">PageGate-RAG · Margin-Gated Multimodal Visual Document Routing Pipeline</text>
-  <text x="28" y="54" fill="#94a3b8" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif" font-size="12">Stage-2 VLM reranking is genuinely skipped on high-margin queries; parameters (tau, w1) are frozen on a document-disjoint calibration split.</text>
 
-  <!-- Query Box -->
-  <rect x="28" y="132" width="124" height="72" rx="8" fill="#1e293b" stroke="#475569" stroke-width="1.5"/>
-  <text x="90" y="162" fill="#f8fafc" font-family="sans-serif" font-size="13" font-weight="600" text-anchor="middle">User Query</text>
-  <text x="90" y="182" fill="#94a3b8" font-family="monospace" font-size="11" text-anchor="middle">q + top-K pool</text>
+  <!-- Warm Editorial Paper Monograph Canvas -->
+  <rect x="2" y="2" width="1156" height="516" rx="12" fill="#FAF8F4" stroke="#D6CFC2" stroke-width="1.5"/>
+  <rect x="2" y="2" width="1156" height="66" rx="12" fill="#16324F"/>
+  <rect x="2" y="54" width="1156" height="14" fill="#16324F"/>
+  <text x="28" y="31" font-family="Georgia, 'Palatino Linotype', serif" font-size="20" font-weight="700" fill="#FAF8F4">PageGate-RAG: Margin- and Quantile-Gated Visual Document Routing</text>
+  <text x="28" y="52" font-family="'Segoe UI', sans-serif" font-size="12" fill="#CBD5E1">Selective multimodal cascade (ColQwen2 + Qwen3-VL-Reranker-2B) with BF16 tie-broken quantile gating and Z-score fusion</text>
 
-  <!-- Stage-1 ColQwen2 -->
-  <rect x="186" y="120" width="176" height="96" rx="8" fill="#172554" stroke="#38bdf8" stroke-width="1.5"/>
-  <text x="274" y="148" fill="#e0f2fe" font-family="sans-serif" font-size="13" font-weight="700" text-anchor="middle">Stage-1 Retriever</text>
-  <text x="274" y="168" fill="#7dd3fc" font-family="monospace" font-size="11" text-anchor="middle">ColQwen2 (v1.0)</text>
-  <text x="274" y="188" fill="#cbd5e1" font-family="sans-serif" font-size="11" text-anchor="middle">Multi-vector MaxSim</text>
-  <text x="274" y="204" fill="#94a3b8" font-family="monospace" font-size="10" text-anchor="middle">top-L candidate pages</text>
+  <!-- 1. Input & Stage-1 ColQwen2 Card -->
+  <rect x="28" y="96" width="232" height="270" rx="8" fill="#E8EEF3" opacity="0.55"/>
+  <rect x="24" y="92" width="232" height="270" rx="8" fill="#FFFFFF" stroke="#16324F" stroke-width="1.5"/>
+  <rect x="24" y="92" width="232" height="28" rx="8" fill="#EBF1F6"/>
+  <rect x="24" y="110" width="232" height="10" fill="#EBF1F6"/>
+  <text x="38" y="111" class="serif-h" font-size="12.5" font-weight="700">1. Stage-1 Late Interaction</text>
+  <text x="38" y="140" class="sans-b" font-size="12" font-weight="700">ColQwen2 (v1.0, BF16)</text>
+  <text x="38" y="157" class="sans-m" font-size="10.5">Query q + pre-indexed page patches</text>
 
-  <!-- Margin Gate -->
-  <rect x="398" y="126" width="154" height="84" rx="8" fill="#1e293b" stroke="#fbbf24" stroke-width="1.8"/>
-  <text x="475" y="152" fill="#fef3c7" font-family="sans-serif" font-size="13" font-weight="700" text-anchor="middle">Margin Gate</text>
-  <text x="475" y="172" fill="#fde68a" font-family="monospace" font-size="12" text-anchor="middle">m = s1 - s2</text>
-  <text x="475" y="192" fill="#cbd5e1" font-family="sans-serif" font-size="11" text-anchor="middle">Compare vs frozen tau</text>
+  <!-- Mini 4x4 Page Patch Grid Micro-Visual -->
+  <rect x="38" y="170" width="76" height="58" rx="4" fill="#F8FAFC" stroke="#94A3B8" stroke-width="1"/>
+  <g stroke="#CBD5E1" stroke-width="0.7">
+    <line x1="57" y1="170" x2="57" y2="228"/><line x1="76" y1="170" x2="76" y2="228"/><line x1="95" y1="170" x2="95" y2="228"/>
+    <line x1="38" y1="184" x2="114" y2="184"/><line x1="38" y1="199" x2="114" y2="199"/><line x1="38" y1="214" x2="114" y2="214"/>
+  </g>
+  <rect x="57" y="184" width="19" height="15" fill="#16324F" opacity="0.8"/>
+  <rect x="76" y="199" width="19" height="15" fill="#2A6F97" opacity="0.7"/>
+  <rect x="38" y="199" width="19" height="15" fill="#61A5C2" opacity="0.5"/>
+  <text x="124" y="186" class="mono" font-size="10.5" font-weight="700" fill="#16324F">MaxSim(q, p)</text>
+  <text x="124" y="203" class="sans-m" font-size="10">Top-L = 8 slate</text>
+  <text x="124" y="219" class="sans-m" font-size="10">Recall@8: 92.89%</text>
 
-  <!-- Fast Path -->
-  <rect x="596" y="76" width="158" height="62" rx="8" fill="#064e3b" stroke="#34d399" stroke-width="1.5"/>
-  <text x="675" y="102" fill="#d1fae5" font-family="sans-serif" font-size="12" font-weight="700" text-anchor="middle">Fast Path (Bypass)</text>
-  <text x="675" y="122" fill="#a7f3d0" font-family="monospace" font-size="10.5" text-anchor="middle">Stage-2 NOT executed</text>
+  <rect x="38" y="242" width="204" height="104" rx="6" fill="#F4F6F8" stroke="#CBD5E1" stroke-width="1"/>
+  <text x="48" y="261" class="mono" font-size="10.5" font-weight="700" fill="#16324F">Sorted Stage-1 Scores</text>
+  <text x="48" y="279" class="mono" font-size="10" fill="#334155">s1 &gt;= s2 &gt;= ... &gt;= s8</text>
+  <text x="48" y="297" class="sans-m" font-size="10">Online L4 mean: 241.3 ms</text>
+  <text x="48" y="314" class="sans-m" font-size="10">Isolated VRAM: 5,877 MB</text>
+  <text x="48" y="332" class="mono" font-size="9.5" fill="#B84A27">BF16 ULP step = 0.0625</text>
 
-  <!-- Stage-2 Reranker + Z-Score Fusion -->
-  <rect x="596" y="176" width="158" height="106" rx="8" fill="#312e81" stroke="#818cf8" stroke-width="1.5"/>
-  <text x="675" y="200" fill="#e0e7ff" font-family="sans-serif" font-size="12" font-weight="700" text-anchor="middle">Stage-2 VLM Rerank</text>
-  <text x="675" y="218" fill="#a5b4fc" font-family="monospace" font-size="10.5" text-anchor="middle">Qwen3-VL-Reranker-2B</text>
-  <line x1="612" y1="230" x2="738" y2="230" stroke="#4f46e5" stroke-width="1"/>
-  <text x="675" y="248" fill="#e0e7ff" font-family="sans-serif" font-size="11.5" font-weight="600" text-anchor="middle">Z-Score Fusion</text>
-  <text x="675" y="266" fill="#c7d2fe" font-family="monospace" font-size="10.5" text-anchor="middle">w1*z(s1)+(1-w1)*z(s2)</text>
+  <!-- 2. Central Quantile / Margin Gate -->
+  <rect x="298" y="96" width="268" height="270" rx="8" fill="#F2E9D8" opacity="0.65"/>
+  <rect x="294" y="92" width="268" height="270" rx="8" fill="#FFFFFF" stroke="#B87D14" stroke-width="1.8"/>
+  <rect x="294" y="92" width="268" height="28" rx="8" fill="#FDF6E7"/>
+  <rect x="294" y="110" width="268" height="10" fill="#FDF6E7"/>
+  <text x="308" y="111" class="serif-h" font-size="12.5" font-weight="700" fill="#8A5A08">2. Margin &amp; Quantile Gate</text>
 
-  <!-- Ranked Output -->
-  <rect x="786" y="132" width="108" height="72" rx="8" fill="#1e293b" stroke="#38bdf8" stroke-width="1.5"/>
-  <text x="840" y="160" fill="#f8fafc" font-family="sans-serif" font-size="12.5" font-weight="700" text-anchor="middle">Ranked Pages</text>
-  <text x="840" y="178" fill="#94a3b8" font-family="monospace" font-size="10" text-anchor="middle">+ route trace</text>
-  <text x="840" y="193" fill="#94a3b8" font-family="monospace" font-size="10" text-anchor="middle">+ refusal guard</text>
+  <text x="308" y="140" class="mono" font-size="11" font-weight="700" fill="#16324F">m_raw = s1 - s2</text>
+  <text x="308" y="157" class="sans-m" font-size="10">Raw LODO fails: 49x domain scale shift</text>
+  <text x="308" y="172" class="sans-m" font-size="10">+ 69.1% zero-tie mass in tabfquad</text>
 
-  <!-- Calibration Footer Note -->
-  <rect x="28" y="294" width="866" height="30" rx="6" fill="#111827" stroke="#1f2937" stroke-width="1"/>
-  <text x="461" y="313" fill="#94a3b8" font-family="sans-serif" font-size="11" text-anchor="middle">Offline Governance: Document-disjoint Calibration -&gt; Frozen (tau, w1) -&gt; Held-Out Test &amp; Leave-One-Domain-Out + Doc-Clustered Bootstrap 95% CIs</text>
+  <!-- Mini Step-Function ECDF Plot Micro-Visual -->
+  <rect x="308" y="182" width="240" height="86" rx="5" fill="#FAF8F4" stroke="#D6CFC2" stroke-width="1"/>
+  <line x1="324" y1="252" x2="534" y2="252" stroke="#64748B" stroke-width="1"/>
+  <line x1="324" y1="194" x2="324" y2="252" stroke="#64748B" stroke-width="1"/>
+  <!-- ECDF step curve -->
+  <polyline points="324,252 355,252 355,236 388,236 388,222 435,222 435,208 490,208 490,196 532,196" fill="none" stroke="#16324F" stroke-width="1.8"/>
+  <!-- Threshold rho* line -->
+  <line x1="324" y1="230" x2="534" y2="230" stroke="#B87D14" stroke-width="1.2" stroke-dasharray="4 3"/>
+  <text x="486" y="226" class="mono" font-size="9.5" font-weight="700" fill="#8A5A08">rho* ~ 0.205</text>
+  <text x="330" y="205" class="mono" font-size="9" fill="#16324F">Tie-broken ECDF F(m, u)</text>
+
+  <rect x="308" y="278" width="240" height="72" rx="6" fill="#FDF6E7" stroke="#E2C78E" stroke-width="1"/>
+  <text x="318" y="296" class="sans-b" font-size="10.5" font-weight="700" fill="#8A5A08">PageGate-Q / PageGate-RQ (W=25)</text>
+  <text x="318" y="313" class="sans-m" font-size="10">LODO trigger drift: 98.2 pp -&gt; 1.9 pp</text>
+  <text x="318" y="329" class="sans-m" font-size="10">Also supports slate_std / slate_iqr</text>
+  <text x="318" y="343" class="mono" font-size="9.5" fill="#475569">min_stage1_confidence refusal guard</text>
+
+  <!-- 3A. Upper Fast Path (Bypass) -->
+  <rect x="612" y="96" width="286" height="106" rx="8" fill="#DCEEE4" opacity="0.7"/>
+  <rect x="608" y="92" width="286" height="106" rx="8" fill="#FFFFFF" stroke="#2D6A4F" stroke-width="1.8"/>
+  <rect x="608" y="92" width="286" height="26" rx="8" fill="#E6F4EC"/>
+  <rect x="608" y="108" width="286" height="10" fill="#E6F4EC"/>
+  <text x="622" y="110" class="serif-h" font-size="12" font-weight="700" fill="#1B4332">3a. Fast Path: Stage-2 Bypassed</text>
+  <text x="622" y="138" class="sans-b" font-size="11.5" font-weight="700" fill="#2D6A4F">VLM Cross-Encoder NOT Executed</text>
+  <text x="622" y="156" class="sans-m" font-size="10.5">80.1% queries (PageGate-Q) / 68.3% (Raw E2E)</text>
+  <text x="622" y="173" class="sans-m" font-size="10.5">Median latency P50 = 241.2 ms (13.0x faster)</text>
+  <text x="622" y="189" class="mono" font-size="9.5" fill="#2D6A4F">Zero Stage-2 GPU compute</text>
+
+  <!-- 3B. Lower Slow Path (Stage-2 + Fusion) -->
+  <rect x="612" y="222" width="286" height="144" rx="8" fill="#F4DFD8" opacity="0.7"/>
+  <rect x="608" y="218" width="286" height="144" rx="8" fill="#FFFFFF" stroke="#B84A27" stroke-width="1.8"/>
+  <rect x="608" y="218" width="286" height="26" rx="8" fill="#FCEEE9"/>
+  <rect x="608" y="234" width="286" height="10" fill="#FCEEE9"/>
+  <text x="622" y="236" class="serif-h" font-size="12" font-weight="700" fill="#8C3318">3b. Ambiguous Path: Stage-2 + Fusion</text>
+  <text x="622" y="264" class="sans-b" font-size="11.5" font-weight="700">Qwen3-VL-Reranker-2B (Top-8)</text>
+  <text x="622" y="281" class="sans-m" font-size="10">Dual-resident BF16 (10.18 GiB peak VRAM)</text>
+  <line x1="622" y1="292" x2="880" y2="292" stroke="#E2C7BE" stroke-width="1"/>
+  <text x="622" y="310" class="sans-b" font-size="11" font-weight="700" fill="#16324F">Scale-Invariant Z-Score Fusion</text>
+  <text x="622" y="328" class="mono" font-size="10.5" fill="#8C3318">f = w1*z(s1) + (1-w1)*z(s2)  [w1=0.40]</text>
+  <text x="622" y="346" class="sans-m" font-size="10">Prevents docvqa naive-override collapse</text>
+
+  <!-- 4. Output + Latency Bars -->
+  <rect x="934" y="96" width="202" height="270" rx="8" fill="#E8EEF3" opacity="0.55"/>
+  <rect x="930" y="92" width="202" height="270" rx="8" fill="#FFFFFF" stroke="#16324F" stroke-width="1.5"/>
+  <rect x="930" y="92" width="202" height="28" rx="8" fill="#EBF1F6"/>
+  <rect x="930" y="110" width="202" height="10" fill="#EBF1F6"/>
+  <text x="944" y="111" class="serif-h" font-size="12.5" font-weight="700">4. Ranked Output</text>
+  <text x="944" y="140" class="mono" font-size="10.5" font-weight="700" fill="#16324F">PageKey(doc_id, page_id)</text>
+  <text x="944" y="158" class="sans-m" font-size="10.5">Strict nDCG@10: 0.8300 (Q)</text>
+  <text x="944" y="174" class="sans-m" font-size="10.5">vs Stage-1 CI [+0.0006, +0.0176]</text>
+  <text x="944" y="190" class="sans-m" font-size="10.5">Typed OOM / timeout fallback</text>
+
+  <!-- Mini Horizontal Latency Comparison Bars -->
+  <rect x="942" y="206" width="178" height="140" rx="6" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1"/>
+  <text x="952" y="224" class="sans-b" font-size="10.5" font-weight="700">Online L4 Mean Latency</text>
+  <text x="952" y="242" class="sans-m" font-size="9.5">Full Rerank (100%)</text>
+  <rect x="952" y="246" width="150" height="11" rx="2" fill="#B84A27" opacity="0.85"/>
+  <text x="956" y="255" class="mono" font-size="8.5" fill="#FFFFFF">2924 ms</text>
+  <text x="952" y="274" class="sans-m" font-size="9.5">PageGate Raw (31.7%)</text>
+  <rect x="952" y="278" width="48" height="11" rx="2" fill="#B87D14"/>
+  <text x="1004" y="287" class="mono" font-size="9" fill="#1E293B">916 ms (-68.7%)</text>
+  <text x="952" y="306" class="sans-m" font-size="9.5">PageGate-Q (13.3% path)</text>
+  <rect x="952" y="310" width="33" height="11" rx="2" fill="#2D6A4F"/>
+  <text x="989" y="319" class="mono" font-size="9" fill="#1B4332">626 ms (-78.6%)</text>
+  <text x="952" y="338" class="mono" font-size="9" fill="#475569">3.19x-4.67x QPS</text>
+
+  <!-- Bottom Governance Strip -->
+  <rect x="24" y="388" width="1108" height="110" rx="8" fill="#F1EDE4" stroke="#D6CFC2" stroke-width="1.2"/>
+  <text x="40" y="411" class="serif-h" font-size="12.5" font-weight="700">Zero-Leakage Evaluation Protocol &amp; Provenance Separation</text>
+  <rect x="40" y="424" width="340" height="58" rx="6" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+  <text x="52" y="444" class="sans-b" font-size="10.5" font-weight="700">Document-Disjoint ViDoRe Split</text>
+  <text x="52" y="461" class="sans-m" font-size="10">109 cal (93 docs) / 211 test (174 docs)</text>
+  <text x="52" y="475" class="mono" font-size="9.5" fill="#2D6A4F">0 shared docs, pages, or queries (SHA-256)</text>
+
+  <rect x="398" y="424" width="350" height="58" rx="6" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+  <text x="410" y="444" class="sans-b" font-size="10.5" font-weight="700">Cross-Domain LODO + 200-Seed MC</text>
+  <text x="410" y="461" class="sans-m" font-size="10">4 domains: arxivqa, docvqa, infovqa, tabfquad</text>
+  <text x="410" y="475" class="mono" font-size="9.5" fill="#16324F">2000-boot doc-clustered CIs exclude 0</text>
+
+  <rect x="766" y="424" width="350" height="58" rx="6" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+  <text x="778" y="444" class="sans-b" font-size="10.5" font-weight="700">Explicit Provenance Tags</text>
+  <text x="778" y="461" class="sans-m" font-size="10">MEASURED (L4 CUDA sync) vs REPLAYED</text>
+  <text x="778" y="475" class="mono" font-size="9.5" fill="#8A5A08">vs ESTIMATED ($0.70/hr L4 GPU cost)</text>
 
   <!-- Arrows -->
-  <line x1="152" y1="168" x2="184" y2="168" stroke="#64748b" stroke-width="1.8" marker-end="url(#arrow)"/>
-  <line x1="362" y1="168" x2="396" y2="168" stroke="#38bdf8" stroke-width="1.8" marker-end="url(#arrow-blue)"/>
-
-  <!-- Gate to Fast Path -->
-  <path d="M 552 150 L 574 150 L 574 107 L 594 107" fill="none" stroke="#34d399" stroke-width="1.8" marker-end="url(#arrow-green)"/>
-  <text x="572" y="96" fill="#34d399" font-family="monospace" font-size="10.5" text-anchor="end">m &gt;= tau</text>
-
-  <!-- Gate to Stage-2 -->
-  <path d="M 552 186 L 574 186 L 574 228 L 594 228" fill="none" stroke="#38bdf8" stroke-width="1.8" marker-end="url(#arrow-blue)"/>
-  <text x="572" y="246" fill="#7dd3fc" font-family="monospace" font-size="10.5" text-anchor="end">m &lt; tau</text>
-
-  <!-- Outputs to Ranked -->
-  <path d="M 754 107 L 770 107 L 770 156 L 784 156" fill="none" stroke="#34d399" stroke-width="1.8" marker-end="url(#arrow-green)"/>
-  <path d="M 754 228 L 770 228 L 770 180 L 784 180" fill="none" stroke="#38bdf8" stroke-width="1.8" marker-end="url(#arrow-blue)"/>
+  <line x1="256" y1="224" x2="290" y2="224" stroke="#16324F" stroke-width="2" marker-end="url(#pg-arr-ink)"/>
+  <path d="M 562 182 L 585 182 L 585 145 L 604 145" fill="none" stroke="#2D6A4F" stroke-width="2" marker-end="url(#pg-arr-sage)"/>
+  <text x="582" y="137" class="mono" font-size="9.5" font-weight="700" fill="#2D6A4F" text-anchor="end">q &gt;= rho*</text>
+  <path d="M 562 246 L 585 246 L 585 288 L 604 288" fill="none" stroke="#B84A27" stroke-width="2" marker-end="url(#pg-arr-terra)"/>
+  <text x="582" y="305" class="mono" font-size="9.5" font-weight="700" fill="#B84A27" text-anchor="end">q &lt; rho*</text>
+  <path d="M 894 145 L 912 145 L 912 198 L 926 198" fill="none" stroke="#2D6A4F" stroke-width="2" marker-end="url(#pg-arr-sage)"/>
+  <path d="M 894 288 L 912 288 L 912 232 L 926 232" fill="none" stroke="#B84A27" stroke-width="2" marker-end="url(#pg-arr-terra)"/>
 </svg>
