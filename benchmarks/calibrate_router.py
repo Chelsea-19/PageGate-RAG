@@ -6,7 +6,7 @@ from typing import Any, Mapping, Sequence
 import math
 
 from pagegate.evaluator import evaluate_ranking
-from pagegate.router import RoutingConfig
+from pagegate.router import MarginMode, RoutingConfig, compute_stage1_margin
 from pagegate.schema import QuerySnapshot
 
 
@@ -27,13 +27,16 @@ def calibrate_on_split(
     weight_grid: Sequence[float] = (0.40, 0.50, 0.55, 0.60, 0.70),
     percentile_grid: Sequence[int] = (20, 25, 30, 35, 40, 45),
     rerank_penalty: float = 0.015,
+    margin_mode: MarginMode = "raw",
 ) -> dict[str, Any]:
     """Select frozen (margin_threshold, stage1_weight) strictly on the calibration split."""
     margins: list[float] = []
     for snap in cal_snapshots:
         pref = snap.frozen_prefix(limit)
         if len(pref) >= 2:
-            margins.append(float(pref[0].stage1_score - pref[1].stage1_score))
+            m = compute_stage1_margin(pref, mode=margin_mode)
+            if m is not None and math.isfinite(m):
+                margins.append(float(m))
     if not margins:
         raise ValueError("Calibration split has no multi-candidate queries")
 
@@ -49,6 +52,7 @@ def calibrate_on_split(
                 s2_map,
                 config=RoutingConfig(
                     margin_threshold=tau,
+                    margin_mode=margin_mode,
                     fusion_mode="zscore_linear",
                     stage1_weight=float(w1),
                     top_k_return=limit,
@@ -83,6 +87,7 @@ def calibrate_on_split(
     return {
         "selected_margin_threshold": best["margin_threshold"],
         "selected_stage1_weight": best["stage1_weight"],
+        "margin_mode": margin_mode,
         "calibration_ndcg10": best["cal_ndcg10"],
         "calibration_rerank_rate": best["cal_rerank_rate"],
         "target_rerank_cap": target_rerank_cap,
@@ -99,6 +104,7 @@ def calibrate_leave_one_domain_out(
     limit: int = 8,
     k: int = 10,
     target_rerank_cap: float = 0.45,
+    margin_mode: MarginMode = "raw",
 ) -> dict[str, dict[str, Any]]:
     """For each domain d, fit (tau, w1) strictly on all other domains and return frozen parameters for d."""
     domains = sorted({s.domain for s in all_snapshots})
@@ -111,5 +117,6 @@ def calibrate_leave_one_domain_out(
             limit=limit,
             k=k,
             target_rerank_cap=target_rerank_cap,
+            margin_mode=margin_mode,
         )
     return out

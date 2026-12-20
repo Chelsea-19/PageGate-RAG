@@ -24,7 +24,7 @@ All findings below trace directly to `results/v2/benchmark_summary.json` and `re
   - `arxivqa` (`cal_tau=0.1875`): reranked only `3.8%` (`+0.0064` nDCG@10)
   - `infovqa` (`cal_tau=0.125`): reranked only `2.5%` (`+0.0063` nDCG@10)
   - `tabfquad` (`cal_tau=0.55`): reranked `98.8%` (`+0.0118` nDCG@10) because dense French financial tables compress `ColQwen2`'s top-1/top-2 gap.
-- Mitigation for future work: Replace raw margin `s1 - s2` with a normalized relative margin `(s1 - s2) / std(top-L)` or a lightweight query-conditioned router calibrated per domain.
+- Mitigation implemented in `pagegate/router.py` and audited in `results/v2/normalized_margin_lodo.json`: `QuantileMarginNormalizer` (`PageGate-Q`, unlabeled tie-broken ECDF) compresses LODO trigger-rate drift from `98.2 pp` to `1.9 pp` (`0.8300` Strict nDCG@10 at `19.9%` rerank), and `RollingQuantileNormalizer` (`PageGate-RQ`, causal `W=25`) compresses drift to `17.3 pp` without target-domain batching.
 
 ### Failure Mode D — Bimodal Tail Latency (P95/P99)
 - In true online E2E execution (`n=60` held-out queries), `PageGate` reduced P50 latency `13.0x` (`3132.2 ms -> 241.2 ms`) and mean latency `68.7%` (`2923.9 ms -> 915.7 ms`), **but P95 (`3303.8 ms`) and P99 (`3610.3 ms`) remain anchored to the Stage-2 rerank path** whenever `actual_rerank_rate > 5%`. Any strict tail-latency SLA must pair margin gating with a Stage-2 timeout / smaller `rerank_limit`.

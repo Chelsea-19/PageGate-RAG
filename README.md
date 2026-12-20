@@ -12,7 +12,8 @@ Visual document RAG replaces brittle OCR chunking with page-image retrievers suc
 
 ## Key contributions
 
-- **Margin-Gated Adaptive Routing (`MarginGatedRouter`)**: Computes top-1 minus top-2 Stage-1 margin (`m = s1 - s2`) and skips Stage-2 inference completely when `m >= tau`, with explicit `min_stage1_confidence` refusal and typed OOM/timeout/missing-page error handling.
+- **Margin-Gated Adaptive Routing (`MarginGatedRouter`)**: Computes top-1 minus top-2 Stage-1 margin (`m = s1 - s2`) or candidate-slate dispersion-normalized margins (`slate_std`, `slate_iqr`) and skips Stage-2 inference completely when `m >= tau`, with explicit `min_stage1_confidence` refusal and typed OOM/timeout/missing-page error handling.
+- **BF16 Tie-Broken Quantile Gating (`PageGate-Q` / `PageGate-RQ`)**: Provides unlabeled empirical quantile normalization (`QuantileMarginNormalizer`) with deterministic SHA-256 tie-breaking for `bfloat16`-quantized zero-margin ties, plus a strictly causal sliding-window variant (`RollingQuantileNormalizer`, `W=25`).
 - **Scale-Invariant Hybrid Fusion**: Replaces destructive naive reranker override with Z-score linear fusion (`w1 * z(s1) + (1 - w1) * z(s2)`) and weighted RRF over cross-document `PageKey(doc_id, page_id)` identifiers.
 - **Leakage-Free Held-Out & LODO Evaluation Suite (`benchmarks/`)**: Enforces zero document, page, and normalized-query overlap between calibration and held-out test (`split_manifest.json` with SHA-256), includes a 200-trial matched-budget random routing baseline, Leave-One-Domain-Out (LODO) transfer, and document-clustered paired bootstrap 95% CIs.
 - **True Dual-Resident Online End-to-End Timing (`MEASURED`)**: Keeps both `ColQwen2` and `Qwen3-VL-Reranker-2B` loaded in BF16 (`10.18 GB` peak allocated VRAM on L4) with `torch.cuda.synchronize()`, genuinely bypassing Stage-2 on high-margin queries.
@@ -69,6 +70,23 @@ Both `ColQwen2` and `Qwen3-VL-Reranker-2B` stay resident in GPU memory (`10,427.
 | `infovqa` (`n=80`) | `(0.1250, 0.40)` | 0.9397 | 0.9534 | **0.9460** (+0.0063) | 0.9580 | **2.5%** |
 | `tabfquad` (`n=80`) | `(0.5500, 0.60)` | 0.6811 | 0.6959 | **0.6929** (+0.0118) | 0.6929 | 98.8% |
 
+### 3b. BF16 Quantization Audit & Quantile-Normalized LODO (`PageGate-Q` / `PageGate-RQ`, `results/v2/normalized_margin_lodo.json`)
+
+Held-out `ColQwen2` margins (`n=211`) lie on an exact `bfloat16` dyadic grid (`ulp = 0.0625`), producing a **69.1% exact-zero tie mass** on `tabfquad` and a **49x** mean scale shift across domains (`6.352` on `arxivqa` vs `0.130` on `tabfquad`). Because `0 / IQR = 0`, linear dispersion scaling (`m / IQR`) still suffers `69.1 pp` LODO trigger drift. Unlabeled tie-broken quantile gating (`PageGate-Q`) and causal rolling quantile gating (`PageGate-RQ`, `W=25`) stabilize LODO rerank rates:
+
+| LODO Strategy (`n=211`) | Pooled nDCG@10 | Macro nDCG@10 | Mean Rerank Rate | Domain RR Range (SD) |
+| :--- | :---: | :---: | :---: | :---: |
+| Stage-1 `ColQwen2` (`0%`) | 0.8218 | 0.8236 | 0.0% | 0.0 pp (0.0) |
+| Raw Scalar Margin (`s1 - s2`) | 0.8163 | 0.8178 | 36.5% | 98.2 pp (40.4) |
+| Linear Dispersion (`m / IQR`) | 0.8158 | 0.8174 | 32.7% | 69.1 pp (32.4) |
+| `PageGate-RQ` (Causal `W=25`) | 0.8259 | 0.8277 | 21.3% | 17.3 pp (6.9) |
+| **`PageGate-Q` (Tie-Broken ECDF)** | **0.8300** | **0.8319** | **19.9%** (`42/211`) | **1.9 pp** (**0.8**) |
+
+- **Document-Clustered Paired Bootstrap 95% CIs (`n=211`, `174` docs, `n_boot=2000`)**:
+  - `PageGate-Q` vs `ColQwen2 Only`: `Δ = +0.0082`, 95% CI `[+0.0006, +0.0176]` (`excludes_zero = true`).
+  - `PageGate-Q` vs `Matched Random (20.4%)`: `Δ = +0.0073`, 95% CI `[+0.0009, +0.0155]` (`excludes_zero = true`; confirmed across 200 tie-breaking seeds: mean `0.8300`, CI `[+0.0009, +0.0153]`).
+  - `PageGate-Q` vs `Raw-Margin LODO` / `Linear-IQR LODO`: `Δ = +0.0138` (`[+0.0021, +0.0270]`) / `Δ = +0.0143` (`[+0.0029, +0.0274]`).
+
 ### 4. Historical Exploratory Pilot (`results/pareto_benchmark.json` — `REPLAYED`, In-Sample)
 
 Retained transparently for comparison: on the smaller initial `n=80` pilot (240 pages, `rerank_limit=12`, in-sample 35th-percentile `tau=1.789`, component-timing replay `median(S1) + S2[qid]`), `ColQwen2` scored `0.8935`, `Naive 100% Override` scored `0.9085` (degrading `docvqa` `-5.03 pp`), `Full Z-Score` scored `0.9160`, and `PageGate` scored `0.9151` at `35%` rerank (`1630.2 ms` replayed mean, `-62.4%` vs `4330.9 ms` replayed full rerank).
@@ -80,7 +98,7 @@ Retained transparently for comparison: on the smaller initial `n=80` pilot (240 
 Detailed root-cause records live in [docs/failure_analysis.md](./docs/failure_analysis.md) and [results/v2/per_query_results.csv](./results/v2/per_query_results.csv):
 1. **Unrecoverable Stage-1 misses (`7.1%` of held-out queries)**: When `ColQwen2` misses the gold page in top-8 (`Candidate Recall@8 = 92.89%`, `196/211`), no Stage-2 reranker can rescue it.
 2. **Domain-level regression on `docvqa` (`-0.62 pp` LODO)**: Near-duplicate scanned forms confuse `Qwen3-VL-Reranker-2B` even under Z-score fusion (`0.7066 -> 0.7004`).
-3. **Cross-domain raw-margin scale shift**: In LODO, a global raw scalar threshold triggers `98.8%` reranking on `tabfquad` vs `2.5%` on `infovqa`, showing that margin normalization by top-L score dispersion is needed for zero-shot domain transfer.
+3. **Cross-domain raw-margin scale shift & BF16 zero-ties**: In LODO, a global raw scalar threshold triggers `98.8%` reranking on `tabfquad` vs `2.5%` on `infovqa`, and `bfloat16` quantization (`0.0625` step) creates a `69.1%` zero-margin tie mass on `tabfquad` that defeats `m / IQR`; `PageGate-Q` (`QuantileMarginNormalizer`) resolves this, compressing LODO trigger drift to `1.9 pp`.
 4. **Bimodal P95/P99 tail latency**: Margin gating slashes mean (`-68.7%`) and P50 (`13.0x`) latency, but P95 (`3.3 s`) remains bounded by Stage-2 inference time.
 
 ---
@@ -90,6 +108,7 @@ Detailed root-cause records live in [docs/failure_analysis.md](./docs/failure_an
 ```bash
 pip install -e ".[dev]"
 pytest -v
+python -m benchmarks.normalized_lodo_analysis  # reproduces BF16 & PageGate-Q/RQ LODO audit
 python scripts/generate_charts.py   # regenerates docs/assets/heldout_results.svg from results/v2/
 python scripts/build_pages.py       # builds build/site/index.html (Pilot + Held-Out v2 explorer)
 ```
@@ -128,7 +147,8 @@ See [docs/routing_tradeoffs.md](./docs/routing_tradeoffs.md) for trade-offs betw
 
 ## Roadmap
 
-- Scale-normalized margin (`(s1 - s2) / std(top-L)`) and lightweight query-aware learned routing.
+- [x] Scale-normalized (`slate_std` / `slate_iqr`) and tie-broken quantile (`PageGate-Q` / `PageGate-RQ`) margin routing (`results/v2/normalized_margin_lodo.json`).
+- Lightweight query-aware learned routing.
 - Independent retrieval-backbone ablation (`Qwen3-VL-Embedding` vs `ColQwen2`), separated cleanly from reranking policy changes.
 - Tail-latency Stage-2 timeout + candidate-budget cap for strict P99 SLAs.
 
