@@ -1,0 +1,22 @@
+name: Installed package
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python: ["3.11", "3.12"]
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python -m pip install .
+      - run: |
+          cd "$RUNNER_TEMP"
+          pagegate-replay "$GITHUB_WORKSPACE/examples/input.jsonl"
+          python -m unittest discover -s "$GITHUB_WORKSPACE/tests" -p test_portable.py

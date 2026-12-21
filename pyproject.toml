@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "pagegate-rag"
-version = "0.1.0"
+version = "0.2.0"
 description = "Confidence-gated adaptive multimodal document RAG router with score fusion, domain regression audit, and Pareto evaluation."
 readme = "README.md"
 requires-python = ">=3.11"
@@ -19,3 +19,9 @@ include = ["pagegate*", "benchmarks*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+
+[project.scripts]
+pagegate-replay = "pagegate.batch:main"
+
+[project.urls]
+Repository = "https://github.com/Chelsea-19/PageGate-RAG"

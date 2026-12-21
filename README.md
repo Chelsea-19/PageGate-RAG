@@ -6,6 +6,21 @@
 
 ---
 
+## Offline quick check
+
+Replay a margin gate with cached page scores and count actual second-stage requests. Run from the repository root with Python 3.11.
+
+```sh
+python -m pip install .
+pagegate-replay examples/input.jsonl
+```
+
+Set threshold to 0 to skip the cached scorer. Replay latency excludes model inference.
+
+[Input example](examples/input.jsonl) · [Releases](https://github.com/Chelsea-19/PageGate-RAG/releases) · [Contribute](CONTRIBUTING.md)
+
+Import `check` from `pagegate.batch` and pass a dictionary matching the example. The command reads JSON Lines from a path or stdin. Empty input or malformed records exit 1. Inspect each result for domain failures. The wheel covers offline checks. The demo assets stay in the source repository.
+
 ## Why this problem matters
 
 Visual document RAG replaces brittle OCR chunking with page-image retrievers such as **ColQwen2** (`~241 ms` online E2E on NVIDIA L4). Adding a heavy multimodal cross-encoder (**Qwen3-VL-Reranker-2B**, `~2.9 s` per top-8 slate) unconditionally to every query increases mean latency by `12x` and can degrade domains where Stage-1 patch matching is already strong (e.g., `docvqa` under naive score override). Production systems need an auditable routing gate and rigorous, leakage-free evaluation separating **real online latency** from cached score replay.
