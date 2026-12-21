@@ -8,6 +8,8 @@
 
 ## Offline quick check
 
+[Run in Google Colab](https://colab.research.google.com/github/Chelsea-19/PageGate-RAG/blob/main/examples/quickstart.ipynb) · [Report a reproduction](https://github.com/Chelsea-19/PageGate-RAG/issues/new?template=reproduction.md)
+
 Replay a margin gate with cached page scores and count actual second-stage requests. Run from the repository root with Python 3.11.
 
 ```sh
