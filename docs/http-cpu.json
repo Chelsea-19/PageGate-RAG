@@ -1,0 +1,56 @@
+[
+  {
+    "budget": 0.0,
+    "concurrency": 1,
+    "n": 50,
+    "calls": 0,
+    "p50_ms": 6.19,
+    "p95_ms": 21.31,
+    "qps": 96.82
+  },
+  {
+    "budget": 0.0,
+    "concurrency": 4,
+    "n": 50,
+    "calls": 0,
+    "p50_ms": 14.89,
+    "p95_ms": 18.98,
+    "qps": 265.18
+  },
+  {
+    "budget": 0.2,
+    "concurrency": 1,
+    "n": 50,
+    "calls": 15,
+    "p50_ms": 6.67,
+    "p95_ms": 24.0,
+    "qps": 109.88
+  },
+  {
+    "budget": 0.2,
+    "concurrency": 4,
+    "n": 50,
+    "calls": 15,
+    "p50_ms": 14.11,
+    "p95_ms": 45.93,
+    "qps": 187.15
+  },
+  {
+    "budget": 1.0,
+    "concurrency": 1,
+    "n": 50,
+    "calls": 50,
+    "p50_ms": 10.01,
+    "p95_ms": 26.73,
+    "qps": 74.86
+  },
+  {
+    "budget": 1.0,
+    "concurrency": 4,
+    "n": 50,
+    "calls": 50,
+    "p50_ms": 31.48,
+    "p95_ms": 37.71,
+    "qps": 123.77
+  }
+]

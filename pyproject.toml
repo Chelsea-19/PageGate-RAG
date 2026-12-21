@@ -4,13 +4,14 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "pagegate-rag"
-version = "0.2.0"
+version = "0.3.0"
 description = "Confidence-gated adaptive multimodal document RAG router with score fusion, domain regression audit, and Pareto evaluation."
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = []
 
 [project.optional-dependencies]
+benchmark = ["torch>=2.2", "transformers>=4.48", "scikit-learn>=1.4", "numpy", "fastapi", "uvicorn"]
 api = ["fastapi>=0.115", "uvicorn>=0.30"]
 dev = ["pytest>=8.0"]
 

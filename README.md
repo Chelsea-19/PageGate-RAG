@@ -1,5 +1,7 @@
 ﻿# PageGate-RAG
 
+[Adaptive retrieval API and CPU HTTP measurements](docs/API.md) · [Install v0.3.0](https://github.com/Chelsea-19/PageGate-RAG/releases/download/v0.3.0/pagegate_rag-0.3.0-py3-none-any.whl)
+
 **Margin-gated hybrid visual document RAG router** that selectively invokes a multimodal cross-encoder (`Qwen3-VL-Reranker-2B`) only when Stage-1 late-interaction retrieval (`ColQwen2`) has a narrow top-1/top-2 score margin—cutting **measured online end-to-end latency by 68.7%** (`2923.9 ms -> 915.7 ms`, **3.19x throughput**) on an NVIDIA L4 while preserving **99.7%** of full-fusion retrieval quality on a document-disjoint held-out benchmark.
 
 [Live Pareto Explorer](https://chelsea-19.github.io/PageGate-RAG/) · [Held-Out Benchmark Notebook](./notebooks/run_vidore_heldout_eval.ipynb) · [Benchmark Protocol](./docs/benchmark_protocol.md) · [![CI](https://github.com/Chelsea-19/PageGate-RAG/actions/workflows/ci.yml/badge.svg)](https://github.com/Chelsea-19/PageGate-RAG/actions/workflows/ci.yml)
